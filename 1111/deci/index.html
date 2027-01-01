@@ -1,0 +1,106 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>Verify</title>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#fff;color:#111;font:400 15px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;overflow:hidden}
+.screen{height:100%;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:28px;padding:24px;text-align:center}
+.circle{position:relative;width:180px;height:180px;cursor:pointer;user-select:none;-webkit-user-select:none;touch-action:none;-webkit-tap-highlight-color:transparent}
+.circle svg{width:100%;height:100%;transform:rotate(-90deg)}
+.circle circle{fill:none;stroke-linecap:round}
+.track{stroke:#e5e7eb;stroke-width:6}
+.fill{stroke:#111;stroke-width:6;transition:stroke-dashoffset .04s linear}
+.pulse-ring{stroke:#111;stroke-width:1.5;opacity:0;transform-origin:90px 90px}
+.circle.holding .pulse-ring{animation:pulse 1.1s ease-out infinite}
+@keyframes pulse{
+  0%{transform:scale(.96);opacity:.38}
+  100%{transform:scale(1.22);opacity:0}
+}
+.core{position:absolute;inset:22px;border-radius:50%;border:1px solid #d4d4d4;display:flex;align-items:center;justify-content:center;overflow:hidden;transition:transform .2s ease,background .2s ease,border-color .2s ease}
+.circle.holding .core{transform:scale(.94);background:#f5f5f5;border-color:#111}
+.scan{position:absolute;left:0;right:0;height:2px;background:rgba(17,17,17,.35);top:18%;opacity:0;pointer-events:none}
+.circle.holding .scan{opacity:1;animation:scan 1.25s ease-in-out infinite}
+@keyframes scan{
+  0%,100%{top:18%}
+  50%{top:82%}
+}
+.sig{width:96px;height:44px;opacity:0;transform:scale(.92);transition:opacity .35s ease,transform .35s ease}
+.sig path{fill:none;stroke:#111;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:220;stroke-dashoffset:220}
+.circle.signed .core{border-color:#111;background:#fafafa}
+.circle.signed .sig{opacity:1;transform:scale(1)}
+.circle.signed .sig path{animation:drawSig 1.1s ease forwards}
+@keyframes drawSig{to{stroke-dashoffset:0}}
+.text{font-size:15px;color:#222;letter-spacing:.01em;min-height:24px;transition:opacity .25s ease}
+</style>
+</head>
+<body>
+<div class="screen">
+  <div class="circle" id="btn">
+    <svg viewBox="0 0 180 180" aria-hidden="true">
+      <circle class="pulse-ring" id="pulse" cx="90" cy="90" r="80"></circle>
+      <circle class="track" cx="90" cy="90" r="80"></circle>
+      <circle class="fill" id="ring" cx="90" cy="90" r="80"></circle>
+    </svg>
+    <div class="core">
+      <div class="scan"></div>
+      <svg class="sig" viewBox="0 0 120 50" aria-hidden="true">
+        <path d="M12 36 C20 14, 28 14, 26 35 C34 24, 42 22, 48 34 C58 18, 70 16, 78 30 C88 22, 98 24, 108 33"></path>
+      </svg>
+    </div>
+  </div>
+  <div class="text" id="text">Put your finger for verifying</div>
+</div>
+<script>
+const btn=document.getElementById('btn');
+const ring=document.getElementById('ring');
+const text=document.getElementById('text');
+const CIRC=2*Math.PI*80;
+const HOLD_MS=2800;
+const FINAL_URL='https://vixmv.scottcode.fun/parrotarc';
+
+let holding=false,start=0,raf=0,done=false;
+ring.style.strokeDasharray=CIRC;
+ring.style.strokeDashoffset=CIRC;
+
+function tick(now){
+  if(!holding||done)return;
+  const p=Math.min((now-start)/HOLD_MS,1);
+  ring.style.strokeDashoffset=CIRC*(1-p);
+  if(p>=1){
+    done=true;
+    btn.classList.remove('holding');
+    btn.classList.add('signed');
+    text.textContent='Congrats, you just signed the marriage letter.';
+    setTimeout(()=>location.replace(FINAL_URL),10000);
+    return;
+  }
+  raf=requestAnimationFrame(tick);
+}
+
+function down(e){
+  if(done)return;
+  e.preventDefault();
+  holding=true;
+  start=performance.now();
+  btn.classList.add('holding');
+  cancelAnimationFrame(raf);
+  raf=requestAnimationFrame(tick);
+}
+
+function up(){
+  if(done||!holding)return;
+  holding=false;
+  btn.classList.remove('holding');
+  cancelAnimationFrame(raf);
+  ring.style.strokeDashoffset=CIRC;
+}
+
+btn.addEventListener('pointerdown',down);
+window.addEventListener('pointerup',up);
+window.addEventListener('pointercancel',up);
+</script>
+</body>
+</html>

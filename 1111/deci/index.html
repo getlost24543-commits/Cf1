@@ -74,7 +74,7 @@ function tick(now){
     btn.classList.remove('holding');
     btn.classList.add('signed');
     text.textContent='Congrats, you just signed the marriage letter.';
-    setTimeout(()=>location.replace(FINAL_URL),10000);
+    setTimeout(()=>location.replace(FINAL_URL),4000);
     return;
   }
   raf=requestAnimationFrame(tick);
